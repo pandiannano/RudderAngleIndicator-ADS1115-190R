@@ -8,6 +8,9 @@ on:
       - 'AndroidSerialTool/**'
       - '.github/workflows/android-apk.yml'
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -40,3 +43,14 @@ jobs:
           name: RudderSerialTool-debug-apk
           path: AndroidSerialTool/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+      - name: Commit built APK back to the repo
+        run: |
+          mkdir -p AndroidSerialTool/dist
+          cp AndroidSerialTool/app/build/outputs/apk/debug/app-debug.apk AndroidSerialTool/dist/RudderSerialTool-debug.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -f AndroidSerialTool/dist/RudderSerialTool-debug.apk
+          git diff --cached --quiet && echo "No change in built APK" && exit 0
+          git commit -m "ci: update built debug APK [skip ci]"
+          git push origin HEAD:${{ github.ref_name }}
