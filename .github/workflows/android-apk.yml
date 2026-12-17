@@ -3,7 +3,7 @@ name: Build Android Serial Tool APK
 on:
   workflow_dispatch:
   push:
-    branches: [ claude/android-serial-tool ]
+    branches: [ claude/loving-cannon-i7fp3l ]
     paths:
       - 'AndroidSerialTool/**'
       - '.github/workflows/android-apk.yml'
