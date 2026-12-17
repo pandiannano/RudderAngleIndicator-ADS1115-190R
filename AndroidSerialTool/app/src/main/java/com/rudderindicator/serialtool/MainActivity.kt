@@ -16,6 +16,7 @@ import android.widget.ArrayAdapter
 import android.widget.ListView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import com.hoho.android.usbserial.driver.CdcAcmSerialDriver
 import com.hoho.android.usbserial.driver.UsbSerialDriver
 import com.hoho.android.usbserial.driver.UsbSerialPort
 import com.hoho.android.usbserial.driver.UsbSerialProber
@@ -94,6 +95,17 @@ class MainActivity : AppCompatActivity(), SerialInputOutputManager.Listener {
     private var pendingTab: Int = -1
     private val mainHandler = Handler(Looper.getMainLooper())
     private var logLines = 0
+
+    /** usb-serial-for-android's default probe table only matches known USB-UART
+     *  bridge chips (CP210x/CH34x/FTDI/...). An ESP32-C3's own native USB port
+     *  (Espressif VID 0x303A) isn't in it, so it's added explicitly here for
+     *  both PIDs Espressif ships (USB-Serial/JTAG peripheral and TinyUSB CDC). */
+    private val usbProber: UsbSerialProber by lazy {
+        val table = UsbSerialProber.getDefaultProbeTable()
+        table.addProduct(0x303A, 0x1001, CdcAcmSerialDriver::class.java)
+        table.addProduct(0x303A, 0x0002, CdcAcmSerialDriver::class.java)
+        UsbSerialProber(table)
+    }
 
     private val usbReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -199,7 +211,7 @@ class MainActivity : AppCompatActivity(), SerialInputOutputManager.Listener {
         }
 
         val usbManager = getSystemService(Context.USB_SERVICE) as UsbManager
-        val drivers = UsbSerialProber.getDefaultProber().findAllDrivers(usbManager)
+        val drivers = usbProber.findAllDrivers(usbManager)
         if (drivers.isEmpty()) {
             Toast.makeText(
                 this,
@@ -227,7 +239,7 @@ class MainActivity : AppCompatActivity(), SerialInputOutputManager.Listener {
 
     private fun openDeviceById(device: UsbDevice) {
         val usbManager = getSystemService(Context.USB_SERVICE) as UsbManager
-        val driver = UsbSerialProber.getDefaultProber().findAllDrivers(usbManager)
+        val driver = usbProber.findAllDrivers(usbManager)
             .firstOrNull { it.device.deviceId == device.deviceId }
         if (driver == null) {
             appendLog("[USB device disappeared before it could be opened]")
