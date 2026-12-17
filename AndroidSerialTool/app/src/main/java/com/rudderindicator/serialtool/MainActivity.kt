@@ -24,7 +24,6 @@ import com.rudderindicator.serialtool.databinding.ActivityMainBinding
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.concurrent.Executors
 
 /** One entry in a configuration list: a human-readable label and the exact
  *  raw text the ESP32 firmware's serial console expects. */
@@ -90,7 +89,6 @@ class MainActivity : AppCompatActivity(), SerialInputOutputManager.Listener {
 
     private var usbSerialPort: UsbSerialPort? = null
     private var ioManager: SerialInputOutputManager? = null
-    private val executor = Executors.newSingleThreadExecutor()
     private var lineBuffer = StringBuilder()
     private var pendingCommand: String? = null
     private var pendingTab: Int = -1
@@ -178,7 +176,6 @@ class MainActivity : AppCompatActivity(), SerialInputOutputManager.Listener {
             // already unregistered; harmless
         }
         closePort()
-        executor.shutdownNow()
     }
 
     private fun setConnected(connected: Boolean) {
@@ -258,7 +255,7 @@ class MainActivity : AppCompatActivity(), SerialInputOutputManager.Listener {
         usbSerialPort = port
         val mgr = SerialInputOutputManager(port, this)
         ioManager = mgr
-        executor.submit(mgr)
+        mgr.start()
         setConnected(true)
         appendLog("[connected @ $baudText baud]")
     }
